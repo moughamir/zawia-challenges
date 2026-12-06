@@ -1,0 +1,11 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.DS_Store
+*.log
+
+# Freebuff local project marker
+.freebuff
