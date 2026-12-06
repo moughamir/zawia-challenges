@@ -201,6 +201,53 @@ export const QUESTIONS: Question[] = [
   { id: 'q-security', title: 'Spot the injection', type: 'Multiple choice', skill: 'Security', difficulty: 'Medium', minutes: 12, languages: ['Any'], usedBy: 1290, summary: 'Six snippets: find the injection, the open redirect and the unsafe deserialise.' },
 ]
 
+/*
+  How each library question can be attempted. Coding questions run the
+  function against tests; multiple choice is scored on the server; written
+  answers go to a reviewer against the rubric. This map is the single source
+  for the mode shown in the library, the builder and the demo.
+*/
+export type QuestionMode = 'coding' | 'mcq' | 'written'
+export type QuestionPlay = {
+  mode: QuestionMode
+  prompt?: string
+  choices?: string[]
+}
+
+export const QUESTION_PLAY: Record<string, QuestionPlay> = {
+  'q-merge': { mode: 'coding' },
+  'q-rate': { mode: 'coding' },
+  'q-words': { mode: 'coding' },
+  'q-big-o': {
+    mode: 'mcq',
+    prompt: 'A hash map is built by inserting n keys with a good hash function. What is the tightest expected time complexity?',
+    choices: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
+  },
+  'q-security': {
+    mode: 'mcq',
+    prompt: 'A login endpoint needs to look up a user by email. Which implementation is safe from SQL injection?',
+    choices: [
+      'A parameterised query with the email bound as a value',
+      'A query built with string concatenation and the raw email',
+      'A query the client sends in full, executed as-is',
+      'A query that escapes the email by wrapping it in quotes',
+    ],
+  },
+  'q-cache': { mode: 'written', prompt: 'An LRU cache passes its tests but memory grows in production. Explain the likely cause, how you would confirm it, and the fix.' },
+  'q-pr': { mode: 'written', prompt: 'Review this scenario: a payments pull request has two bugs and a race. List what you would comment on, in priority order, with the reasoning you would give the author.' },
+  'q-feed': { mode: 'written', prompt: 'Design a news feed for 50 million readers. Cover fan-out, ranking, caching and one back-of-envelope estimate.' },
+  'q-agent': { mode: 'written', prompt: 'Describe how you would use an AI assistant to ship a CSV importer: the prompts you would write, how you verify its output, and what you would refuse to let it do.' },
+  'q-sql': { mode: 'written', prompt: 'Write the SQL for monthly active accounts over an events table that receives late-arriving rows, and explain how you handle the lateness.' },
+  'q-react': { mode: 'written', prompt: 'Outline an accessible React combobox: the keyboard model, the ARIA wiring, and the states you would test.' },
+  'q-flaky': { mode: 'written', prompt: 'Three tests fail one run in ten. Describe how you would find the shared state and the clock dependency, and what you would change.' },
+  'q-k8s': { mode: 'written', prompt: 'A canary fails health checks after a deploy. Walk through the logs and config you would read, the drift you would look for, and the recovery steps.' },
+  'q-graph': { mode: 'written', prompt: 'Sketch Dijkstra with time windows for a small city map. State the data structures, the invariant and the complexity.' },
+  'q-api': { mode: 'written', prompt: 'Design a webhook delivery service. Cover retries, idempotency, signing, and a receiver that is down for a day.' },
+  'q-prompt': { mode: 'written', prompt: 'An assistant wrote a schema migration. Explain how you decide what to keep, fix and refuse, and what you check before running it.' },
+}
+
+export const questionMode = (id: string): QuestionMode => QUESTION_PLAY[id]?.mode ?? 'written'
+
 /* Sample challenge reports. Their code playback is built from the demo snippets in demo.ts. */
 export type CandidateStatus = 'Invited' | 'In progress' | 'Completed' | 'Advanced' | 'Rejected'
 export type Candidate = {

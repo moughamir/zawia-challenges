@@ -99,6 +99,66 @@
   }
 }
 
+/*
+  Light theme: the same token names, retuned for paper. The editor keeps its
+  own dark surface because the syntax palette is calibrated for it; everything
+  around it inverts.
+*/
+[data-theme='light'] {
+  --color-bg: #f2f6f3;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7faf8;
+  --color-raised: #eef4f0;
+  --color-chip: #e7efea;
+  --color-line: rgb(6 40 30 / 0.09);
+  --color-line-strong: rgb(6 40 30 / 0.18);
+  --color-fg: #0b1a16;
+  --color-muted: #4b605a;
+  --color-faint: #667c76;
+  --color-brand: #12a866;
+  --color-brand-deep: #0b7a4b;
+  --color-brand-text: #0a6f45;
+  --color-on-brand: #ffffff;
+  --color-teal: #0f7f7a;
+  --color-amber: #8a5a00;
+  --color-danger: #b4232f;
+  --color-danger-fill: #c4363d;
+  --color-info: #1b5f9e;
+  --shadow-float: 0 24px 70px -30px rgb(8 40 30 / 0.28);
+  --shadow-glow: 0 0 0 1px rgb(18 168 102 / 0.35), 0 10px 40px -12px rgb(18 168 102 / 0.3);
+  --shadow-cta: 0 0 0 1px rgb(6 40 30 / 0.08), 0 18px 50px -18px rgb(18 168 102 / 0.35);
+}
+
+[data-theme='light'] .text-stage {
+  background: linear-gradient(95deg, #4a5a55 0%, #1c2c27 45%, #0b1a16 100%);
+}
+
+[data-theme='light'] .code-layer,
+[data-theme='light'] .code-input {
+  color-scheme: dark;
+}
+
+/* Printing a report produces a clean PDF: chrome out, content full width. */
+@media print {
+  header,
+  footer,
+  nav,
+  [aria-label='Workspace'] {
+    display: none !important;
+  }
+  body,
+  html {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
+  a[href]::after {
+    content: '';
+  }
+}
+
 @layer base {
   /* Every rounded rectangle is a squircle. True circles opt out with .round. */
   *,

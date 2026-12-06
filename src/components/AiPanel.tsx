@@ -26,9 +26,10 @@ export function reply(problem: Problem, q: string, hintsUsed: number): { text: s
   return { text: next!, hint: true }
 }
 
-export function AiPanel({ problem, log, onAsk, className, disabled }: { problem: Problem; log: AiTurn[]; onAsk: (turn: AiTurn) => void; className?: string; disabled?: boolean }) {
+export function AiPanel({ problem, log, onAsk, className, disabled, respond }: { problem: Problem; log: AiTurn[]; onAsk: (turn: AiTurn) => void; className?: string; disabled?: boolean; respond?: (question: string) => Promise<string> }) {
   const reduce = useReducedMotion()
   const [q, setQ] = useState('')
+  const [waiting, setWaiting] = useState(false)
   const [streaming, setStreaming] = useState<{ q: string; text: string; full: string } | null>(null)
   const hints = useRef(log.filter((t) => problem.hints.includes(t.a)).length)
   const list = useRef<HTMLDivElement>(null)
@@ -50,7 +51,16 @@ export function AiPanel({ problem, log, onAsk, className, disabled }: { problem:
 
   const ask = (text: string) => {
     const t = text.trim()
-    if (!t || streaming) return
+    if (!t || streaming || waiting) return
+    if (respond) {
+      setQ('')
+      setWaiting(true)
+      respond(t)
+        .then((full) => setStreaming({ q: t, text: '', full: full || ASSISTANT.noMore }))
+        .catch(() => setStreaming(null))
+        .finally(() => setWaiting(false))
+      return
+    }
     const r = reply(problem, t, hints.current)
     if (r.hint) hints.current++
     setStreaming({ q: t, text: '', full: r.text })
@@ -94,7 +104,7 @@ export function AiPanel({ problem, log, onAsk, className, disabled }: { problem:
             {ASSISTANT.placeholder}
           </label>
           <input id="ai-q" value={q} onChange={(e) => setQ(e.target.value)} disabled={disabled} placeholder={ASSISTANT.placeholder} className="h-10 min-w-0 flex-1 bg-transparent text-[14.5px] placeholder:text-faint focus:outline-none" />
-          <IconButton label="Send" type="submit" disabled={!q.trim() || !!streaming || disabled} className="bg-brand text-on-brand hover:bg-[#3ae69a] hover:text-on-brand">
+          <IconButton label={waiting ? 'Waiting for the reply' : 'Send'} type="submit" disabled={!q.trim() || !!streaming || waiting || disabled} className="bg-brand text-on-brand hover:bg-[#3ae69a] hover:text-on-brand">
             <ArrowUp className="size-4" />
           </IconButton>
         </form>

@@ -6,3 +6,20 @@
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
+
+# Optional: sends invite and reset emails. Without it every message is queued in
+# email_outbox and the link is shown in the UI instead.
+RESEND_API_KEY=
+RESEND_FROM=ZAW'IA <assessments@your-domain.example>
+
+# Optional: real assistant replies through any OpenAI-compatible endpoint.
+# Without it the assistant answers from the scripted fallback.
+ASSISTANT_API_KEY=
+ASSISTANT_MODEL=gpt-4o-mini
+ASSISTANT_URL=https://api.openai.com/v1
+
+# Protects POST /api/admin/retention (send it as a Bearer token).
+RETENTION_TOKEN=
+
+# Canonical origin used in emails and invite links, e.g. https://app.example.
+APP_ORIGIN=http://localhost:5326

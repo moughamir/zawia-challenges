@@ -9,14 +9,17 @@ import { Logo } from '../components/Logo'
 import { Notice } from '../components/Misc'
 import { useToast } from '../components/Toast'
 import { SIGNUP } from '../content'
-import { ApiError, post } from '../lib/api'
-import { Link, navigate } from '../lib/router'
-import { writeStore } from '../lib/storage'
+import { ApiError, signup } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { Link, navigate, useLocation } from '../lib/router'
 import { validateSignup } from '../shared/validate'
 import type { Errors } from '../shared/validate'
 
-/** Workspace sign-up. The Worker validates; the demo keeps the user in localStorage. */
+/** Creates a real workspace: Supabase user, organisation and owner seat. */
 export function Signup() {
+  const { refresh } = useAuth()
+  const { search } = useLocation()
+  const next = new URLSearchParams(search).get('next') || '/assessments'
   const [form, setForm] = useState({ name: '', email: '', company: '', password: '' })
   const [terms, setTerms] = useState(false)
   const [show, setShow] = useState(false)
@@ -28,16 +31,16 @@ export function Signup() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const v = validateSignup({ ...form, terms })
-    setErrors(v.ok ? {} : v.errors)
-    if (!v.ok) return
+    const parsed = validateSignup({ ...form, terms })
+    setErrors(parsed.ok ? {} : parsed.errors)
+    if (!parsed.ok) return
     setBusy(true)
     setFormError('')
     try {
-      const r = await post<{ user: { id: string; name: string; email: string; company: string } }>('/api/signup', { ...form, terms })
-      writeStore('user', r.user)
+      await signup({ ...form, terms })
+      await refresh()
       toast(SIGNUP.done)
-      navigate('/assessments')
+      navigate(next)
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fields)
@@ -74,6 +77,12 @@ export function Signup() {
               Create workspace
             </Button>
           </form>
+          <p className="mt-5 text-[14px] text-muted">
+            Already have an account?{' '}
+            <Link href="/login" className="text-brand-text hover:underline">
+              Sign in
+            </Link>
+          </p>
         </Card>
         <p className="mt-6 text-center text-[14.5px] text-muted">
           Want a walkthrough first?{' '}

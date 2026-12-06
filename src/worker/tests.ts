@@ -3,11 +3,13 @@ import wasmModule from './quickjs.wasm'
 import { newQuickJSWASMModuleFromVariant, newVariant, shouldInterruptAfterDeadline } from 'quickjs-emscripten'
 import type { QuickJSWASMModule } from 'quickjs-emscripten'
 
+import { allTests, hiddenTests } from '../data.server'
 import { getProblem } from '../data'
-import { allTests } from '../data.server'
 
 export type TestResult = { id: string; label: string; passed: boolean; hidden: boolean; error?: string }
 export type RunOutcome = { passed: string[]; total: number; results: TestResult[] }
+
+export type RuntimeTest = { id: string; label: string; args: unknown[]; expected: unknown; hidden: boolean }
 
 let modulePromise: Promise<QuickJSWASMModule> | null = null
 function loadQuickJS() {
@@ -26,9 +28,7 @@ type HarnessResult = { ok: boolean; value?: unknown; error?: string }
  * request-time code (node:vm is a stub and eval/new Function are blocked), so
  * untrusted submissions are executed inside WASM with CPU and memory limits.
  */
-export async function runTests(problemId: string, code: string): Promise<RunOutcome> {
-  const problem = getProblem(problemId)
-  const tests = allTests(problemId)
+export async function runWithTests(code: string, fnName: string, tests: RuntimeTest[]): Promise<RunOutcome> {
   const fail = (error: string): RunOutcome => ({
     passed: [],
     total: tests.length,
@@ -50,7 +50,7 @@ export async function runTests(problemId: string, code: string): Promise<RunOutc
     const bootstrap = `${code}
 ;globalThis.__run = function (json) {
   try {
-    var out = ${problem.fn}.apply(null, JSON.parse(json));
+    var out = ${fnName}.apply(null, JSON.parse(json));
     return JSON.stringify({ ok: true, value: out === undefined ? null : out });
   } catch (e) {
     return JSON.stringify({ ok: false, error: String((e && e.message) || e) });
@@ -94,6 +94,15 @@ export async function runTests(problemId: string, code: string): Promise<RunOutc
   } finally {
     ctx.dispose()
   }
+}
+
+/** Built-in coding challenge: every visible and hidden case from data. */
+export function runTests(problemId: string, code: string): Promise<RunOutcome> {
+  const problem = getProblem(problemId)
+  const tests: RuntimeTest[] = [
+    ...allTests(problemId).map((t) => ({ id: t.id, label: t.label, args: t.args, expected: t.expected, hidden: 'hidden' in t && !!t.hidden })),
+  ]
+  return runWithTests(code, problem.fn, tests.length ? tests : hiddenTests(problemId).map((t) => ({ ...t, hidden: true })))
 }
 
 function describeError(ctx: ReturnType<QuickJSWASMModule['newContext']>, handle: Parameters<typeof ctx.dump>[0]): string {

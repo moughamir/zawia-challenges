@@ -2,18 +2,23 @@ import { Check, Minus } from 'lucide-react'
 
 import { Accordion } from '../components/Accordion'
 import { Badge } from '../components/Badge'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { Card } from '../components/Card'
 import { Container } from '../components/Container'
 import { Band } from '../components/kinetic'
 import { PageIntro } from '../components/PageIntro'
 import { Tabs } from '../components/Tabs'
 import { PRICING } from '../content'
+import { requestUpgrade } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { cx } from '../lib/cx'
+import { useToast } from '../components/Toast'
 import { useStored } from '../lib/storage'
 
 export function Pricing() {
   const [billing, setBilling] = useStored<'monthly' | 'annual'>('ui:billing', 'annual')
+  const { user } = useAuth()
+  const toast = useToast()
   return (
     <>
       <PageIntro eyebrow="Pricing" title={PRICING.title} sub={PRICING.sub}>
@@ -46,9 +51,26 @@ export function Pricing() {
                     </>
                   )}
                 </p>
-                <ButtonLink href={p.id === 'enterprise' ? '/request-demo' : '/signup'} variant={p.featured ? 'primary' : 'secondary'} className="mt-7 w-full">
-                  {p.cta}
-                </ButtonLink>
+                {user && p.id !== 'enterprise' ? (
+                  <Button
+                    variant={p.featured ? 'primary' : 'secondary'}
+                    className="mt-7 w-full"
+                    onClick={async () => {
+                      try {
+                        await requestUpgrade(p.id)
+                        toast(`Request for the ${p.name} plan recorded. We will contact you about billing.`)
+                      } catch {
+                        toast('Could not record that request.')
+                      }
+                    }}
+                  >
+                    Request {p.name}
+                  </Button>
+                ) : (
+                  <ButtonLink href={p.id === 'enterprise' ? '/request-demo' : '/signup'} variant={p.featured ? 'primary' : 'secondary'} className="mt-7 w-full">
+                    {p.cta}
+                  </ButtonLink>
+                )}
                 <ul className="mt-7 grid gap-3 text-[15px]">
                   {p.features.map((f) => (
                     <li key={f} className="flex items-start gap-3">

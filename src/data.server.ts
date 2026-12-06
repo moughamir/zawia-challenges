@@ -21,6 +21,30 @@ const HIDDEN: Record<string, VisibleTest[]> = {
   ],
 }
 
+/**
+  Correct option per multiple-choice question. Server-only, like the hidden
+  tests: the browser receives the choices but never the key.
+*/
+export const MCQ_ANSWERS: Record<string, number> = {
+  'q-big-o': 2,
+  'q-security': 0,
+}
+
+/** Rubric points a reviewer scores written answers against. */
+export const WRITTEN_RUBRICS: Record<string, string[]> = {
+  'q-cache': ['Finds the missing eviction or the retained listener', 'Names how to confirm it', 'Describes a minimal fix'],
+  'q-pr': ['Prioritises the two real bugs over style', 'Explains the race clearly', 'Comments are actionable and kind'],
+  'q-feed': ['Fan-out choice with a reason', 'Ranking and caching described', 'One estimate with units'],
+  'q-agent': ['Prompts are specific and verifiable', 'Verification runs the code', 'Names what the assistant must not do'],
+  'q-sql': ['Correct aggregation', 'Late rows handled explicitly', 'Readable, parameterised SQL'],
+  'q-react': ['Keyboard model complete', 'ARIA roles and state correct', 'Tests named'],
+  'q-flaky': ['Identifies shared state', 'Identifies the clock', 'Fix removes the source, not the symptom'],
+  'q-k8s': ['Reads the right signals', 'Names the config drift', 'Safe recovery order'],
+  'q-graph': ['Correct algorithm', 'Handles time windows', 'Complexity stated'],
+  'q-api': ['Retries with backoff', 'Idempotency keys', 'Signature verification and outage behaviour'],
+  'q-prompt': ['Spots the unsafe change', 'Explains the fix', 'Describes a verification plan'],
+}
+
 export type ScoredTest = Omit<VisibleTest, 'hidden'> & { hidden: boolean }
 
 export function hiddenTests(problemId: string): VisibleTest[] {

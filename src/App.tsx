@@ -6,6 +6,8 @@ import { RouteCurtain } from './components/RouteCurtain'
 import { ToastProvider } from './components/Toast'
 import { WorkspaceBar } from './components/WorkspaceBar'
 import { BRAND } from './content'
+import { trackEvent } from './lib/api'
+import { RequireAuth } from './lib/auth'
 import { useLocale } from './lib/locale'
 import { consumeViewTransition, match, useLocation } from './lib/router'
 import { Home } from './pages/Home'
@@ -23,6 +25,11 @@ const Assessments = page(() => import('./pages/Assessments'), 'Assessments')
 const Pricing = page(() => import('./pages/Pricing'), 'Pricing')
 const RequestDemo = page(() => import('./pages/RequestDemo'), 'RequestDemo')
 const Signup = page(() => import('./pages/Signup'), 'Signup')
+const Login = page(() => import('./pages/Login'), 'Login')
+const Forgot = page(() => import('./pages/Forgot'), 'Forgot')
+const ResetPassword = page(() => import('./pages/ResetPassword'), 'ResetPassword')
+const Team = page(() => import('./pages/Team'), 'Team')
+const InviteAccept = page(() => import('./pages/InviteAccept'), 'InviteAccept')
 const Developers = page(() => import('./pages/Developers'), 'Developers')
 const Styleguide = page(() => import('./pages/Styleguide'), 'Styleguide')
 
@@ -31,18 +38,23 @@ const Styleguide = page(() => import('./pages/Styleguide'), 'Styleguide')
   footer), the hiring workspace (site nav plus the workspace bar), or bare
   (the challenge and sign-up bring their own chrome).
 */
-type Route = { path: string; title: (p: Record<string, string>) => string; layout: 'site' | 'app' | 'bare'; render: (p: Record<string, string>) => ReactNode }
+type Route = { path: string; title: (p: Record<string, string>) => string; layout: 'site' | 'app' | 'bare'; auth?: boolean; render: (p: Record<string, string>) => ReactNode }
 
 const routes: Route[] = [
   { path: '/', title: () => '', layout: 'site', render: () => <Home /> },
   { path: '/demo', title: () => 'Sample challenge', layout: 'bare', render: () => <Demo /> },
-  { path: '/reports', title: () => 'Candidates', layout: 'app', render: () => <Reports /> },
+  { path: '/reports', title: () => 'Candidates', layout: 'app', auth: true, render: () => <Reports /> },
   { path: '/reports/:id', title: () => 'Candidate report', layout: 'app', render: (p) => <Report id={p.id!} /> },
-  { path: '/library', title: () => 'Question library', layout: 'app', render: () => <Library /> },
-  { path: '/assessments', title: () => 'Assessments', layout: 'app', render: () => <Assessments /> },
+  { path: '/library', title: () => 'Question library', layout: 'app', auth: true, render: () => <Library /> },
+  { path: '/assessments', title: () => 'Assessments', layout: 'app', auth: true, render: () => <Assessments /> },
+  { path: '/team', title: () => 'Team and plan', layout: 'app', auth: true, render: () => <Team /> },
   { path: '/pricing', title: () => 'Pricing', layout: 'site', render: () => <Pricing /> },
   { path: '/request-demo', title: () => 'Request demo', layout: 'site', render: () => <RequestDemo /> },
   { path: '/signup', title: () => 'Sign up', layout: 'bare', render: () => <Signup /> },
+  { path: '/login', title: () => 'Sign in', layout: 'bare', render: () => <Login /> },
+  { path: '/forgot', title: () => 'Reset password', layout: 'bare', render: () => <Forgot /> },
+  { path: '/reset-password', title: () => 'Choose a new password', layout: 'bare', render: () => <ResetPassword /> },
+  { path: '/invite/team', title: () => 'Reviewer invitation', layout: 'bare', render: () => <InviteAccept /> },
   { path: '/developers', title: () => 'For developers', layout: 'site', render: () => <Developers /> },
   { path: '/styleguide', title: () => 'Style guide', layout: 'site', render: () => <Styleguide /> },
 ]
@@ -142,9 +154,15 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, hash, search])
 
+  useEffect(() => {
+    if (!shown.path.startsWith('/api')) trackEvent(shown.path)
+  }, [shown.path])
+
+  const renderPage = (route: Route) => (route.auth ? <RequireAuth>{route.render(params)}</RequireAuth> : route.render(params))
+
   let body: ReactNode
   if (hit?.layout === 'bare') {
-    body = <Suspense fallback={<Blank />}>{hit.render(params)}</Suspense>
+    body = <Suspense fallback={<Blank />}>{renderPage(hit)}</Suspense>
   } else {
     body = (
       <>
@@ -154,7 +172,7 @@ export function App() {
         <Nav overlay={shown.path === '/'} />
         {hit?.layout === 'app' && <WorkspaceBar />}
         <main id="main" ref={main} tabIndex={-1} className="min-h-[60vh] outline-none">
-          <Suspense fallback={<Blank />}>{hit ? hit.render(params) : <NotFound />}</Suspense>
+          <Suspense fallback={<Blank />}>{hit ? renderPage(hit) : <NotFound />}</Suspense>
         </main>
         <Footer />
       </>

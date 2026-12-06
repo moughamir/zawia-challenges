@@ -59,26 +59,39 @@ await db.exec(`
     if not exists (select 1 from pg_roles where rolname = 'authenticated') then
       create role authenticated nologin;
     end if;
+    if not exists (select 1 from pg_roles where rolname = 'service_role') then
+      create role service_role nologin;
+    end if;
   end $$;
 `)
 
 // --- the migration under test ---------------------------------------------
-const migration = readFileSync('supabase/migrations/20261204120000_init.sql', 'utf8')
+// Every migration in order, as `supabase db push` would apply them.
+const FILES = [
+  '20261204120000_init.sql',
+  '20261205120000_hardening.sql',
+  '20261206120000_content.sql',
+  '20261207120000_assistant.sql',
+]
+const migration = FILES.map((name) => readFileSync(`supabase/migrations/${name}`, 'utf8')).join('\n\n')
 try {
   await db.exec(migration)
-  check('migration loads', true)
+  check('migrations load', true)
 } catch (e) {
   console.error('\nMIGRATION FAILED:\n' + e.message)
   console.error(e)
   process.exit(1)
 }
 
-// The README promises the file can be run again in the SQL editor.
+// Later migrations are safe to re-run in the SQL editor. The init file is
+// applied once: it predates the widened views, so replaying it would narrow
+// them again (which is what a real migration history never does).
+const ADDITIVE = FILES.slice(1).map((name) => readFileSync(`supabase/migrations/${name}`, 'utf8')).join('\n\n')
 try {
-  await db.exec(migration)
-  check('migration re-runs idempotently', true)
+  await db.exec(ADDITIVE)
+  check('additive migrations re-run idempotently', true)
 } catch (e) {
-  check('migration re-runs idempotently', false, e.message?.slice(0, 160))
+  check('additive migrations re-run idempotently', false, e.message?.slice(0, 160))
 }
 
 // Nothing below should throw unexpectedly; a throw is a real failure.
@@ -298,9 +311,12 @@ try {
     `select relname, relrowsecurity from pg_class
      where relnamespace = 'public'::regnamespace and relkind = 'r' order by relname`,
   )
-  check('RLS enabled on all five tables', rls.rows.length === 5 && rls.rows.every((r) => r.relrowsecurity), rls.rows.map((r) => `${r.relname}:${r.relrowsecurity}`).join(' '))
+  // plans is a public price list; every table that holds customer or candidate
+  // data must have RLS on.
+  const guarded = rls.rows.filter((r) => r.relname !== 'plans')
+  check('RLS enabled on every data table', guarded.length >= 15 && guarded.every((r) => r.relrowsecurity), guarded.map((r) => `${r.relname}:${r.relrowsecurity}`).join(' '))
   const policies = await db.query(`select count(*)::int as n from pg_policies where schemaname = 'public'`)
-  check('nine policies exist', policies.rows[0].n === 9, `count=${policies.rows[0].n}`)
+  check('policies cover the schema', policies.rows[0].n >= 20, `count=${policies.rows[0].n}`)
 } catch (e) {
   console.error('\nSMOKE TEST THREW:\n', e)
   process.exit(1)
